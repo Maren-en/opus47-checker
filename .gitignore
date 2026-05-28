@@ -1,0 +1,23 @@
+# 抓包产物 —— 可能含 API key 和真实响应,绝不提交
+captured_pair.json
+capture.log
+*.captured.json
+
+# 本地配置 / 密钥
+.env
+*.key
+secrets*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# mitmproxy 证书
+*.pem
+
+# OS
+.DS_Store
+Thumbs.db
