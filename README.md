@@ -1,4 +1,4 @@
-# opus47-checker
+# Opus 4.8 Checker
 
 > 检测一个 Claude API 中转（relay）后端到底是不是**真的 Anthropic Opus 4.7 / 4.8**，而不是套壳的便宜模型。
 
@@ -59,8 +59,8 @@
 无需安装，有 Python 3 即可。抓包模式额外需要 [mitmproxy](https://mitmproxy.org/)。
 
 ```bash
-git clone https://github.com/Maren-en/opus47-checker.git
-cd opus47-checker
+git clone https://github.com/Maren-en/opus-4-8-checker.git
+cd opus-4-8-checker
 python3 verify_4_8.py --help
 ```
 
