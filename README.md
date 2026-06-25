@@ -25,19 +25,20 @@
 
 ## 它解决什么问题
 
-中转服务都声称提供 Opus 4.7，但你付了 Opus 的钱，后端可能偷偷接的是更便宜的模型。
-问模型「你是不是 4.7」没用——任何模型都会说「是」。
+中转服务都声称提供 Opus 4.7 / 4.8，但你付了 Opus 的钱，后端可能偷偷接的是更便宜的模型。
+问模型「你是不是 Opus」没用——任何模型都会说「是」。
 
 本工具只依据**响应报文的结构性证据**判断真伪，模型的口头声明一概不采信。
 
 ## 检测原理
 
-四层加权评分：
+多层加权评分：
 
 | 层 | 权重 | 看什么 |
 |----|------|--------|
 | 协议指纹 | 35% | `id` 是否真 base58、`type`/`content`/`stop_reason` 结构、`usage` 字段命名是否符合 Anthropic 原生格式 |
 | **4.7/4.8 硬指纹（核心）** | 20% | 5 个 2026 世代新字段（见下），套壳层造不出来 |
+| 4.8 行为指纹 | 加成/红旗 | 手动 thinking budget 应返回 400、`effort=xhigh`、adaptive thinking 难题探针 |
 | 工作流指纹 | 25% | streaming SSE 事件序列、`tool_use` 结构、prompt cache 行为 |
 | 速度指纹 | 5% | 多次测速取修剪均值 |
 
@@ -58,9 +59,9 @@
 无需安装，有 Python 3 即可。抓包模式额外需要 [mitmproxy](https://mitmproxy.org/)。
 
 ```bash
-git clone https://github.com/<your-name>/opus47-checker.git
+git clone https://github.com/Maren-en/opus47-checker.git
 cd opus47-checker
-python3 verify_4_7.py --help
+python3 verify_4_8.py --help
 ```
 
 ## 用法
@@ -70,8 +71,10 @@ python3 verify_4_7.py --help
 中转不锁客户端时，直接测：
 
 ```bash
-python3 verify_4_7.py --url https://你的中转地址 --key sk-xxxx --model claude-opus-4-7
+python3 verify_4_8.py --url https://你的中转地址 --key sk-xxxx --model claude-opus-4-8
 ```
+
+测 4.7 时使用 `verify_4_7.py`，模型名改成 `claude-opus-4-7`。
 
 常用参数：
 
@@ -79,12 +82,12 @@ python3 verify_4_7.py --url https://你的中转地址 --key sk-xxxx --model cla
 |------|------|
 | `--url`   | 中转 API 地址 |
 | `--key`   | 你自己的 API Key（也可用 `VERIFY_API_KEY` 环境变量） |
-| `--model` | 模型名，默认 `claude-opus-4-7` |
+| `--model` | 模型名，4.8 脚本默认 `claude-opus-4-8` |
 | `--quick` | 快速模式，约 30 秒出结果 |
 | `--json`  | JSON 输出，便于脚本化 |
 | `--offline <file>` | 离线分析一份已抓到的响应 JSON，不发任何网络请求 |
 
-先用自带样例体验离线模式：
+先用自带样例体验离线模式（样例是 4.7 格式）：
 
 ```bash
 python3 verify_4_7.py --offline sample_captured_pair.json --model claude-opus-4-7
@@ -105,12 +108,12 @@ export NODE_USE_ENV_PROXY=1        # Node 24+ 必须加这行，否则不走代�
 export NODE_EXTRA_CA_CERTS=$HOME/.mitmproxy/mitmproxy-ca-cert.pem
 export ANTHROPIC_BASE_URL=https://你的中转地址
 export ANTHROPIC_AUTH_TOKEN=sk-xxxx
-export ANTHROPIC_MODEL=claude-opus-4-7   # 强制客户端发 4.7 请求
+export ANTHROPIC_MODEL=claude-opus-4-8   # 强制客户端发 4.8 请求
 claude
 # 进去随便发一句话，等完整回复，然后 /exit
 
 # 3. 离线分析抓到的真实响应
-python3 verify_4_7.py --offline /tmp/captured_pair.json --model claude-opus-4-7
+python3 verify_4_8.py --offline /tmp/captured_pair.json --model claude-opus-4-8
 ```
 
 > ⚠️ `capture.py` 抓到的 `captured_pair.json` 会包含你的请求头（可能含 key）和完整响应。
@@ -124,7 +127,7 @@ python3 verify_4_7.py --offline /tmp/captured_pair.json --model claude-opus-4-7
 | 🟡 | 部分透传，可能是真但被中转剥了字段，建议复测 |
 | 🔴 | 检出套壳/降级/伪造，或协议指纹严重不符 |
 
-返回的 `model` 字段比你请求的更新（如请求 4.7、返回 4.8）不是坏事——说明给了更新的模型，只要硬指纹齐全即为真后端。
+返回的 `model` 字段比你请求的更新（如请求 4.7、返回 4.8）不是坏事——说明给了更新的模型；但测 4.8 时建议直接用 `verify_4_8.py`，避免 4.7 脚本的手动 thinking budget 探针误判。
 
 ## 它没有白名单 —— 请自行审计
 
@@ -134,10 +137,10 @@ python3 verify_4_7.py --offline /tmp/captured_pair.json --model claude-opus-4-7
 
 ```bash
 # 应只匹配到注释，没有任何逻辑分支
-grep -niE "whitelist|白名单|trusted|allowlist|official_host" verify_4_7.py
+grep -niE "whitelist|白名单|trusted|allowlist|official_host" verify_4_8.py
 
 # 应无任何匹配（没有基于 host/url/key 改变行为的分支）
-grep -niE "if .*(host|url|key).*(==|in |startswith)" verify_4_7.py
+grep -niE "if .*(host|url|key).*(==|in |startswith)" verify_4_8.py
 ```
 
 ## 免责声明
