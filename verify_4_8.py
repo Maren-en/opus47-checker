@@ -690,7 +690,7 @@ def layer_behavior_4_8(base_url, api_key, model, fmt):
       response.usage.output_tokens_details.thinking_tokens。
       - thinking_tokens > 0 → thinking 真的在工作（真 4.8 内核活着）。
       - thinking_tokens == 0（但字段存在）→ 上游是真 4.8 但 thinking 被中转
-        关闭/阉割（典型：1314mc 的 -F fast 变体，thinking_tokens 恒 0）。
+        关闭/阉割（典型 fast/-F 变体，thinking_tokens 恒 0）。
       - 字段完全缺失 → 上游可能根本不是 4.8（4.8 才有这个 2026 新字段）。
 
     返回 (findings, behavior_score 0~10, red_flag_bool, thinking_alive)
@@ -1588,7 +1588,7 @@ def generate_verdict(l0_passed, l0_total, l0_veto,
                 f"真 Opus 4.8 内核；手动 budget→200 仅因中转吞了 thinking 字段，无害"
             ), total_score
         if lh_hit >= 5 and thinking_alive is False:
-            # 硬指纹全真 但 thinking 被关闭 → 真 4.8 内核但被阉割（1314mc -F 型）
+            # 硬指纹全真 但 thinking 被关闭 → 真 4.8 内核但被阉割（fast/-F 型）
             return "🟡 真 4.8 但 thinking 被阉割", (
                 f"总分 {total_score}/100：硬指纹 {lh_hit}/5 齐全（真 4.8 内核），但实测 "
                 f"thinking_tokens=0 → 中转关闭了思考（fast/-F 变体）；复杂推理会打折"
